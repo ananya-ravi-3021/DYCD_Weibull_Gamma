@@ -1,0 +1,6 @@
+program_group,contracts,still_unpaid,actual_median_weeks,predicted_median_weeks,actual_mean_weeks,predicted_expected_weeks,predicted_horizon_75_weeks,predicted_horizon_90_weeks,coverage_low,coverage_high
+COMPASS,25,0,6.0,15.0,9.48,24.73,26.0,46.0,0.96,0.96
+Discretionary,47,5,93.0,106.0,93.85,168.88,185.0,330.0,0.89,1.0
+Neighborhood Development,69,0,1.0,5.0,1.77,8.68,9.0,16.0,1.0,1.0
+Other,508,9,12.0,24.0,17.26,38.87,41.0,73.0,0.97,0.97
+Summer Youth Employment,84,0,10.0,8.0,11.67,13.38,14.0,25.0,1.0,1.0
