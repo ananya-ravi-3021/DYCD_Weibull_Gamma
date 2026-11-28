@@ -10,6 +10,7 @@ then turns that into a cash-reserve decision for a nonprofit finance director.
 | `prepare_data.py` | Joins DYCD Contracts with Checkbook NYC spending → `model_table.csv` (one row per contract) |
 | `weibull_gamma.py` | The model: survival function, likelihood (weekly interval + right censoring), fitting, planning horizon, expected wait, shortfall |
 | `run_analysis.py` | Train FY2021–23 / validate FY2024 / test FY2025–26 (some still unpaid), then refit on FY2020–26; covariate selection, test evaluation, charts and tables |
+| `charts.py` | Draws the three charts; called by `run_analysis.py` |
 | `model_table.csv` | Ready-made modelling table (so you can skip step 1) |
 | `outputs/` | All results from the last run |
 
