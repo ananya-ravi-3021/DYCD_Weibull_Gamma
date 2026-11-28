@@ -1,0 +1,7 @@
+covariate_set,parameters,train_log_likelihood,train_AIC,train_BIC,validation_log_likelihood,converged
+A: program,7,-24617.4,49242.9,49269.2,-6920.4,True
+"B: + July start, registered at start",9,-23951.4,47914.7,47954.2,-7978.0,True
+C: + returning provider,10,-23898.3,47810.6,47856.6,-8115.4,True
+"D: + value, length",12,-23769.0,47555.9,47615.2,-8769.9,True
+E: + payment history,14,-23705.4,47432.8,47505.2,-8784.6,True
+F: + interaction,15,-23692.2,47408.4,47487.4,-8865.1,True

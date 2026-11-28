@@ -1,0 +1,5 @@
+# Checkbook NYC spending export: 142 MB, over GitHub's 100 MB file limit. Download it from checkbooknyc.com (see README).
+spending_11841_11202026_191004.csv
+
+# Python cache
+__pycache__/
