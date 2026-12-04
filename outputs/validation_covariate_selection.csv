@@ -1,7 +1,17 @@
-covariate_set,parameters,train_log_likelihood,train_AIC,train_BIC,validation_log_likelihood,converged
-A: program,7,-24617.4,49242.9,49269.2,-6920.4,True
-"B: + July start, registered at start",9,-23951.4,47914.7,47954.2,-7978.0,True
-C: + returning provider,10,-23898.3,47810.6,47856.6,-8115.4,True
-"D: + value, length",12,-23769.0,47555.9,47615.2,-8769.9,True
-E: + payment history,14,-23705.4,47432.8,47505.2,-8784.6,True
-F: + interaction,15,-23692.2,47408.4,47487.4,-8865.1,True
+covariate_set,parameters,train_log_likelihood,train_AIC,train_BIC,validation_log_likelihood,test_log_likelihood,converged,AIC_rank,BIC_rank,validation_rank
+A: program,7,-24617.4,49248.9,49294.9,-6920.4,-3033.8,True,16,16,6
+"B: + July start, registered at start",9,-23951.4,47920.7,47980.0,-7978.0,-2788.4,True,5,6,11
+C: + returning provider,10,-23898.3,47816.6,47882.4,-8115.4,-2806.1,True,4,4,13
+"D: + value, length",12,-23769.0,47561.9,47640.9,-8769.8,-3359.6,True,3,3,14
+E: + payment history,14,-23705.4,47438.8,47530.9,-8783.7,-3344.7,True,2,2,15
+F: + interaction,15,-23692.2,47414.4,47513.1,-8865.1,-3382.5,True,1,1,16
+G: program + July start,8,-24478.5,48973.0,49025.7,-7243.3,-3258.5,True,9,8,9
+H: program + registered at start,8,-23953.4,47922.8,47975.4,-8023.9,-2799.6,True,6,5,12
+I: program + returning provider,8,-24581.7,49179.4,49232.0,-6914.3,-3032.2,True,14,12,1
+"J: program + value, length",9,-24346.4,48710.9,48770.1,-7924.3,-3464.1,True,7,7,10
+K: program + payment history,9,-24497.2,49012.5,49071.7,-6930.7,-3046.2,True,10,10,7
+"L: program + returning provider, interaction",9,-24581.6,49181.2,49240.5,-6914.9,-3033.6,True,15,15,2
+"M: program + returning provider, Other x returning",9,-24578.5,49175.1,49234.3,-6915.8,-3027.3,True,13,13,3
+"N: program + returning provider, Neighborhood x returning",9,-24575.9,49169.7,49228.9,-6917.2,-3040.5,True,12,11,4
+"O: program + returning provider, all program x returning",11,-24573.0,49167.9,49240.3,-6917.9,-3035.8,True,11,14,5
+"P: program + payment history, all program x history",12,-24471.5,48967.0,49045.9,-6942.8,-3039.8,True,8,9,8
