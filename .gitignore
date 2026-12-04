@@ -3,3 +3,6 @@ spending_11841_11202026_191004.csv
 
 # Python cache
 __pycache__/
+
+# For now, leave the data out, too large to be committed. Maybe we pull via API in the future.
+/data
