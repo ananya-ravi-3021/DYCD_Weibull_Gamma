@@ -14,7 +14,7 @@ Overall, we are on track with our implementation, and currently trying to unders
 
 All candidates use the defined Weibull–Gamma model, with the three baseline parameters (`⍺`, `𝛄`, `c`) plus the covariate coefficients. 
 
-The set of potential covariates we came up with:
+Here is the set of potential covariates we came up with, and how we combined them into 6 candidate models (`Model A` - `Model F`):
 
 | Covariate | Type | Coefficients |
 |---|---|---:|
@@ -28,7 +28,6 @@ The set of potential covariates we came up with:
 | Log prior average wait | number | 1 |
 | Discretionary × returning provider | bool | 1 |
 
-The candidate models defined for training:
 
 | Candidate | Covariates included | Total params | Train AIC | Train BIC | Val LL |
 |---|---|---:|---:|---:|---:|
@@ -40,15 +39,26 @@ The candidate models defined for training:
 | F | E + Discretionary × returning-provider interaction | 15 | **47,414.4** | **47,513.1** | −8,865.1 |
 
 
+### Validation: Candidate Model Evaluation
+
 All six candidates models converge. 
 
-### Candidate Model Evaluation:
+In the validation stage, `Model A` is chosen, because we select the chosen candidate based on validation log likelihood:
 
-- Selecting based on Validation Log Likelihood:
-    - We select the candidate model based on Val LL, to avoid choosing a model that fits the training data more closely. `Model F` (with all covariates) wins on AIC/BIC, meaning `F`’s improvement in training fit is big enough to outweigh the complexity penalties of AIC/BIC, but it performs worse on future data. `Model A` (with only 1 covariate) wins on Val LL so it's selected.
-- Program Type covariate is most meaningful:
-    - We already knew before implementing the code that Program Type captures substantial differences in payment waits. So far, adding other covariates hasn't improved performance. It may make sense to test more permutations of other covariates alongside the Program on.
+```python
+chosen_set_name = validation_table.loc[
+    validation_table["validation_log_likelihood"].idxmax(),
+    "covariate_set"
+]
+```
 
+Though we also track and report Training AIC/BIC, we select based on validation LL to help avoid choosing a model that's overfit to the training data. For instance, `Model F` wins on AIC/BIC (`F`’s improvement in training fit is big enough to outweigh the complexity penalties having many parameters) but has a worse validation LL (performs worse on unseen data).
+
+As the table shows Model `A` is the one with only 1 covariate, for Program. We knew going into the project that wait times varied by Program Type, which is why its the base covariate for all candidates. And for this set of permutations of additional covariates, adding other covariates hasn't improved performance so far. More combinations could be tested.
+
+### Candidate Model Evaluation
+
+Model A results
 ![Fitted probability of remaining unpaid by program](outputs/progress_report_survival.png)
 
 *Figure 1. Selected Model A, refitted on FY2020–26. Discretionary contracts have a much higher fitted probability of remaining unpaid for long periods. These are model estimates from the all-years refit, not a test of predictive accuracy.*
