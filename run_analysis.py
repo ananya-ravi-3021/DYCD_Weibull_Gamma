@@ -92,6 +92,11 @@ def build_covariates(contract_rows, covariate_set_name):
         "has payment history": has_history,
         "log prior wait (history)": log_prior_wait_centred,
         "Discretionary x returning": program_discretionary * returning_provider,
+        "Neighborhood Development x returning": program_neighborhood * returning_provider,
+        "Other program x returning": program_other * returning_provider,
+        "Discretionary x has payment history": program_discretionary * has_history,
+        "Neighborhood Development x has payment history": program_neighborhood * has_history,
+        "Other program x has payment history": program_other * has_history,
     }
 
     # tests six specific combinations that build on each other
@@ -101,7 +106,25 @@ def build_covariates(contract_rows, covariate_set_name):
     set_d_columns = set_c_columns + ["log contract value", "term length (years - 1)"]
     set_e_columns = set_d_columns + ["has payment history", "log prior wait (history)"]
     set_f_columns = set_e_columns + ["Discretionary x returning"]
-    
+
+    # six more combinations that each add only one idea to program (not built on each other),
+    # so one covariate that does not carry over to the validation year cannot sink the others
+    set_g_columns = program_columns + ["July start"]
+    set_h_columns = program_columns + ["registered at start"]
+    set_i_columns = program_columns + ["returning provider"]
+    set_j_columns = program_columns + ["log contract value", "term length (years - 1)"]
+    set_k_columns = program_columns + ["has payment history", "log prior wait (history)"]
+    set_l_columns = program_columns + ["returning provider", "Discretionary x returning"]
+
+    # interactions for the other programs: does being a returning provider (or having payment history) matter more in some programs?
+    # there is no Summer Youth Employment interaction because only 2 training contracts there are from new providers,
+    # and COMPASS is the baseline program, so its effect is the plain "returning provider" coefficient
+    set_m_columns = program_columns + ["returning provider", "Other program x returning"]
+    set_n_columns = program_columns + ["returning provider", "Neighborhood Development x returning"]
+    set_o_columns = program_columns + ["returning provider", "Discretionary x returning", "Neighborhood Development x returning", "Other program x returning"]
+    set_p_columns = program_columns + ["has payment history", "log prior wait (history)", "Discretionary x has payment history",
+                                       "Neighborhood Development x has payment history", "Other program x has payment history"]
+
     covariate_sets = {
         "A: program": program_columns,
         "B: + July start, registered at start": set_b_columns,
@@ -109,13 +132,29 @@ def build_covariates(contract_rows, covariate_set_name):
         "D: + value, length": set_d_columns,
         "E: + payment history": set_e_columns,
         "F: + interaction": set_f_columns,
+        "G: program + July start": set_g_columns,
+        "H: program + registered at start": set_h_columns,
+        "I: program + returning provider": set_i_columns,
+        "J: program + value, length": set_j_columns,
+        "K: program + payment history": set_k_columns,
+        "L: program + returning provider, interaction": set_l_columns,
+        "M: program + returning provider, Other x returning": set_m_columns,
+        "N: program + returning provider, Neighborhood x returning": set_n_columns,
+        "O: program + returning provider, all program x returning": set_o_columns,
+        "P: program + payment history, all program x history": set_p_columns,
     }
 
     chosen_column_names = covariate_sets[covariate_set_name]
     covariate_table = pd.DataFrame({name: all_columns[name] for name in chosen_column_names})
     return covariate_table
 
-covariate_set_names = ["A: program", "B: + July start, registered at start", "C: + returning provider", "D: + value, length", "E: + payment history", "F: + interaction"]
+covariate_set_names = [
+    "A: program", "B: + July start, registered at start", "C: + returning provider", "D: + value, length", "E: + payment history", "F: + interaction",
+    "G: program + July start", "H: program + registered at start", "I: program + returning provider",
+    "J: program + value, length", "K: program + payment history", "L: program + returning provider, interaction",
+    "M: program + returning provider, Other x returning", "N: program + returning provider, Neighborhood x returning",
+    "O: program + returning provider, all program x returning", "P: program + payment history, all program x history",
+]
 
 # 3) Validation: fit each covariate set on the training years, score log-likelihood on the validation year
 
@@ -139,18 +178,42 @@ for covariate_set_name in covariate_set_names:
     )
     fitted_models[covariate_set_name] = model_fit
 
+    # test log-likelihood for every set: a second out-of-sample check, reported only (never used to pick the model)
+    set_testing_covariates = build_covariates(testing_rows, covariate_set_name).values
+    set_test_log_likelihood = weibull_gamma.log_likelihood(
+        model_fit.params, testing_rows["week_number"].values, testing_rows["paid"].values, set_testing_covariates
+    )
+
+    # AIC and BIC worked out by hand from the training log-likelihood
+    # (statsmodels miscounts the parameters of a GenericLikelihoodModel, so its .aic and .bic are slightly off)
+    #   AIC = 2 * parameters - 2 * log-likelihood
+    #   BIC = parameters * log(contracts) - 2 * log-likelihood
+    parameter_count = len(model_fit.params)
+    train_aic = 2 * parameter_count - 2 * model_fit.llf
+    train_bic = parameter_count * np.log(len(training_rows)) - 2 * model_fit.llf
+
     validation_results.append({
         "covariate_set": covariate_set_name,
-        "parameters": len(model_fit.params),
+        "parameters": parameter_count,
         "train_log_likelihood": round(model_fit.llf, 1),
-        "train_AIC": round(model_fit.aic, 1),
-        "train_BIC": round(model_fit.bic, 1),
+        "train_AIC": round(train_aic, 1),
+        "train_BIC": round(train_bic, 1),
         "validation_log_likelihood": round(validation_log_likelihood, 1),
+        "test_log_likelihood": round(set_test_log_likelihood, 1),
         "converged": model_fit.mle_retvals["converged"],
     })
 validation_table = pd.DataFrame(validation_results)
+
+# rank of each set under each criterion (1 = best): lowest AIC, lowest BIC, highest validation log-likelihood
+validation_table["AIC_rank"] = validation_table["train_AIC"].rank(method="min").astype(int)
+validation_table["BIC_rank"] = validation_table["train_BIC"].rank(method="min").astype(int)
+validation_table["validation_rank"] = validation_table["validation_log_likelihood"].rank(method="min", ascending=False).astype(int)
 validation_table.to_csv(os.path.join(output_folder, "validation_covariate_selection.csv"), index=False)
 
+best_by_aic = validation_table.loc[validation_table["train_AIC"].idxmin(), "covariate_set"]
+best_by_bic = validation_table.loc[validation_table["train_BIC"].idxmin(), "covariate_set"]
+
+# the model is still chosen by validation log-likelihood; AIC and BIC are reported alongside for comparison
 chosen_set_name = validation_table.loc[validation_table["validation_log_likelihood"].idxmax(), "covariate_set"]
 chosen_fit = fitted_models[chosen_set_name]
 chosen_parameters = chosen_fit.params
@@ -172,6 +235,19 @@ testing_rows["horizon_75_weeks"] = [weibull_gamma.planning_horizon_weeks(0.75, c
 testing_rows["horizon_90_weeks"] = [weibull_gamma.planning_horizon_weeks(0.90, chosen_parameters, row) for row in testing_covariates]
 
 # HOW WELL IT DID AGAINST THE HORIZONS - tests whether the model's horizon is really a valid horizon
+#
+# Example with four real test contracts:
+#
+#   contract            paid?  weeks waited  90% horizon   within_horizon  outcome_unknown  within_or_unknown
+#   A  Discretionary    yes    87            330           True            False            True      -> hit
+#   B  Other            yes    84            73            False           False            False     -> miss (paid after its horizon)
+#   C  Discretionary    no     124 so far    330           False           True             True      -> unknown (could still be paid in time)
+#   D  Other            no     124 so far    73            False           False            False     -> miss (horizon already passed)
+#
+# Over all 733 test contracts: 710 hits, 9 paid late, 7 unknown, 7 unpaid past their horizon.
+#   test_coverage_low  = 710 / 733       = 96.9%   (unknowns counted as misses)
+#   test_coverage_high = (710 + 7) / 733 = 97.8%   (unknowns counted as hits)
+#
 # true when the contract was paid, and in a week no later than 90% horizon
 testing_rows["paid_within_horizon"] = (testing_rows["paid"] == 1) & (testing_rows["week_number"] <= testing_rows["horizon_90_weeks"])
 
@@ -186,6 +262,22 @@ test_coverage_low = testing_rows["paid_within_horizon"].mean()
 
 # hits + unknowns
 test_coverage_high = testing_rows["paid_within_horizon_or_unknown"].mean()
+
+# the same hit / unknown check repeated for the 50%, 75% and 90% horizons, overall and for each program
+# a well-calibrated model has about 50% of contracts paid within the 50% horizon, 75% within the 75% horizon, and so on
+horizon_columns = {50: "median_wait_weeks", 75: "horizon_75_weeks", 90: "horizon_90_weeks"}
+coverage_rows = []
+program_groups_to_report = [("All programs", testing_rows)] + list(testing_rows.groupby("program_group"))
+for program_name, program_rows in program_groups_to_report:
+    coverage_row = {"program_group": program_name, "contracts": len(program_rows), "still_unpaid": int((program_rows["paid"] == 0).sum())}
+    for target_percent, horizon_column in horizon_columns.items():
+        paid_within = (program_rows["paid"] == 1) & (program_rows["week_number"] <= program_rows[horizon_column])
+        outcome_unknown = (program_rows["paid"] == 0) & (program_rows["week_number"] < program_rows[horizon_column])
+        coverage_row[f"coverage_{target_percent}_low"] = round(paid_within.mean(), 3)
+        coverage_row[f"coverage_{target_percent}_high"] = round((paid_within | outcome_unknown).mean(), 3)
+    coverage_rows.append(coverage_row)
+coverage_by_horizon = pd.DataFrame(coverage_rows)
+coverage_by_horizon.to_csv(os.path.join(output_folder, "test_coverage_by_horizon.csv"), index=False)
 
 # TEST LOG_LIKELIHOOD
 
@@ -277,6 +369,8 @@ for curve_index, program_name in enumerate(curve_contracts["program_group"]):
 charts.plot_survival_curves(week_grid, survival_curves_by_program, os.path.join(output_folder, "survival_curves_by_program.png"))
 charts.plot_calibration_by_program(calibration_by_program, testing_label, os.path.join(output_folder, "test_calibration_by_program.png"))
 charts.plot_expected_shortfall(example_summaries, weekly_payroll, os.path.join(output_folder, "expected_shortfall_curve.png"))
+charts.plot_coverage_by_horizon(coverage_by_horizon, testing_label, os.path.join(output_folder, "test_coverage_by_horizon.png"))
+charts.plot_model_comparison(validation_table, chosen_set_name, os.path.join(output_folder, "model_comparison.png"))
 
 # 7) Text report
 
@@ -286,7 +380,10 @@ report_lines.append(f"Final refit {final_label}: {len(final_rows)} contracts ({i
 report_lines.append("")
 report_lines.append("=== Validation: covariate selection (higher validation log-likelihood is better; lower AIC/BIC is better) ===")
 report_lines.append(validation_table.to_string(index=False))
-report_lines.append(f"Chosen covariate set: {chosen_set_name}")
+report_lines.append(f"Best by training AIC: {best_by_aic}")
+report_lines.append(f"Best by training BIC: {best_by_bic}")
+report_lines.append(f"Best by validation log-likelihood: {chosen_set_name}")
+report_lines.append(f"Chosen covariate set (by validation log-likelihood): {chosen_set_name}")
 report_lines.append("")
 report_lines.append(f"=== Fitted parameters (chosen model, refit on {final_label}; converged: {final_fit.mle_retvals['converged']}) ===")
 report_lines.append(parameter_table.to_string(index=False))
@@ -298,6 +395,9 @@ report_lines.append(f"Model 90% horizon coverage: {test_coverage_low:.1%} to {te
 report_lines.append("Coverage is a range because some test contracts are still unpaid and have not yet reached their horizon.")
 report_lines.append("Actual mean weeks is a lower bound for programs with contracts still unpaid.")
 report_lines.append(calibration_by_program.to_string())
+report_lines.append("")
+report_lines.append("Coverage of the 50%, 75% and 90% horizons (share of test contracts paid within each; low counts unknowns as misses, high as hits):")
+report_lines.append(coverage_by_horizon.to_string(index=False))
 report_lines.append("")
 for example_summary in example_summaries:
     report_lines.append(f"=== {example_summary['example']}, ${weekly_payroll:,}/week payroll ===")
