@@ -21,6 +21,8 @@ testing_fiscal_years = [2025, 2026]
 
 # refit the chosen model on all of FY2020-FY2026 for planning outputs
 final_fiscal_years = list(range(2020, 2027))
+year_reference = 2021
+planning_fiscal_year = 2026
 
 # Assumptions for the shortfall table: weekly payroll is 20000 a week
 weekly_payroll = 20_000
@@ -78,6 +80,7 @@ def build_covariates(contract_rows, covariate_set_name):
 
     july_start = contract_rows["july_start"].astype(float)
     registered_at_start = contract_rows["registered_at_start"].astype(float)
+    years_since_2021 = contract_rows["start_fiscal_year"].astype(float) - year_reference
 
     all_columns = {
         "Discretionary": program_discretionary,
@@ -87,6 +90,13 @@ def build_covariates(contract_rows, covariate_set_name):
         "July start": july_start,
         "registered at start": registered_at_start,
         "returning provider": returning_provider,
+        # year covariate: an integer of years since 2021
+        "start year": years_since_2021,
+        # interactions with year
+        "Discretionary x year": program_discretionary * years_since_2021,
+        "Summer Youth Employment x year": program_summer_youth * years_since_2021,
+        "Neighborhood Development x year": program_neighborhood * years_since_2021,
+        "Other program x year": program_other * years_since_2021,
         "log contract value": log_amount_centred,
         "term length (years - 1)": term_length_centred,
         "has payment history": has_history,
@@ -124,6 +134,9 @@ def build_covariates(contract_rows, covariate_set_name):
     set_o_columns = program_columns + ["returning provider", "Discretionary x returning", "Neighborhood Development x returning", "Other program x returning"]
     set_p_columns = program_columns + ["has payment history", "log prior wait (history)", "Discretionary x has payment history",
                                        "Neighborhood Development x has payment history", "Other program x has payment history"]
+    # on top of current best (model i), try adding plain year, then year/program interactions
+    set_q_columns = set_i_columns + ["start year"]
+    set_r_columns = set_q_columns + [f"{program} x year" for program in program_columns]
 
     covariate_sets = {
         "A: program": program_columns,
@@ -142,6 +155,8 @@ def build_covariates(contract_rows, covariate_set_name):
         "N: program + returning provider, Neighborhood x returning": set_n_columns,
         "O: program + returning provider, all program x returning": set_o_columns,
         "P: program + payment history, all program x history": set_p_columns,
+        "Q: program + returning provider + year": set_q_columns,
+        "R: program + returning provider + year, program x year": set_r_columns,
     }
 
     chosen_column_names = covariate_sets[covariate_set_name]
@@ -154,6 +169,8 @@ covariate_set_names = [
     "J: program + value, length", "K: program + payment history", "L: program + returning provider, interaction",
     "M: program + returning provider, Other x returning", "N: program + returning provider, Neighborhood x returning",
     "O: program + returning provider, all program x returning", "P: program + payment history, all program x history",
+    "Q: program + returning provider + year",
+    "R: program + returning provider + year, program x year",
 ]
 
 # 3) Validation: fit each covariate set on the training years, score log-likelihood on the validation year
@@ -321,8 +338,11 @@ parameter_table.to_csv(os.path.join(output_folder, "fitted_parameters.csv"), ind
 
 # 5) Shortfall tables for example contracts (from the all-years refit)
 
+# two hypothetical/fake contracts used to demonstrate planning outputs
 example_contracts = pd.DataFrame({
-    "example_name": ["COMPASS, returning, 2-year", "Discretionary, returning, 1-year"],
+    "example_name": [f"COMPASS, returning, 2-year, FY{planning_fiscal_year}",
+                     f"Discretionary, returning, 1-year, FY{planning_fiscal_year}"],
+    "start_fiscal_year": [planning_fiscal_year] * 2,
     "program_group": ["COMPASS", "Discretionary"],
     "log_amount": [median_log_amount, median_log_amount],
     "term_length_years": [2.0, 1.0],
@@ -352,6 +372,7 @@ for example_index, example_name in enumerate(example_contracts["example_name"]):
 
 week_grid = np.arange(0, 157)
 curve_contracts = pd.DataFrame({
+    "start_fiscal_year": [planning_fiscal_year] * 4,
     "program_group": ["COMPASS", "Discretionary", "Summer Youth Employment", "Neighborhood Development"],
     "log_amount": [median_log_amount] * 4,
     "term_length_years": [1.0] * 4,
@@ -366,7 +387,7 @@ survival_curves_by_program = {}
 for curve_index, program_name in enumerate(curve_contracts["program_group"]):
     survival_curves_by_program[program_name] = weibull_gamma.survival(week_grid, final_parameters, curve_covariates[curve_index])
 
-charts.plot_survival_curves(week_grid, survival_curves_by_program, os.path.join(output_folder, "survival_curves_by_program.png"))
+charts.plot_survival_curves(week_grid, survival_curves_by_program, os.path.join(output_folder, "survival_curves_by_program.png"), planning_fiscal_year)
 charts.plot_calibration_by_program(calibration_by_program, testing_label, os.path.join(output_folder, "test_calibration_by_program.png"))
 charts.plot_expected_shortfall(example_summaries, weekly_payroll, os.path.join(output_folder, "expected_shortfall_curve.png"))
 charts.plot_coverage_by_horizon(coverage_by_horizon, testing_label, os.path.join(output_folder, "test_coverage_by_horizon.png"))

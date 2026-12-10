@@ -12,7 +12,7 @@ plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.rig
 
 # Chart 1: probability still unpaid over time, one line per program
 # survival_curves_by_program maps a program name to its S(t) values on week_grid
-def plot_survival_curves(week_grid, survival_curves_by_program, output_path):
+def plot_survival_curves(week_grid, survival_curves_by_program, output_path, start_fiscal_year):
     figure, axis = plt.subplots(figsize=(8, 4.8))
     for curve_index, (program_name, survival_curve) in enumerate(survival_curves_by_program.items()):
         axis.plot(week_grid, survival_curve, color=series_colors[curve_index], linewidth=2, label=program_name)
@@ -21,7 +21,7 @@ def plot_survival_curves(week_grid, survival_curves_by_program, output_path):
     axis.set_xlabel("Weeks since contract start")
     axis.set_ylabel("Probability still unpaid, S(t)")
     axis.set_ylim(0, 1.02)
-    axis.set_title("Time to first payment by program\n(returning provider, not registered at start, median-size, 1-year contract)", loc="left", fontsize=11)
+    axis.set_title(f"Time to first payment by program, starts FY{start_fiscal_year}\n(returning provider, not registered at start, median-size, 1-year contract)", loc="left", fontsize=11)
     axis.legend(frameon=False)
     figure.tight_layout()
     figure.savefig(output_path, dpi=150)

@@ -50,10 +50,27 @@ Raw data:
 | B | A + July start + already registered at start |
 | C | B + returning provider (prior contracting experience) |
 | D | C + log contract value + term length |
-| E | D + provider's past payment wait (payment history, where the provider has one) |
+| E | D + payment-history indicator + log prior average wait (where history exists) |
 | F | E + Discretionary × returning interaction |
+| G | A + July start |
+| H | A + already registered at start |
+| I | A + returning provider |
+| J | A + log contract value + term length |
+| K | A + payment-history indicator + log prior average wait (where history exists) |
+| L | I + Discretionary × returning provider |
+| M | I + Other × returning provider |
+| N | I + Neighborhood Development × returning provider |
+| O | I + returning-provider interactions for Discretionary, Neighborhood Development, and Other |
+| P | K + payment-history-indicator interactions for Discretionary, Neighborhood Development, and Other |
+| Q | I + start fiscal year − 2021 |
+| R | Q + year interactions for Discretionary, Summer Youth Employment, Neighborhood Development, and Other |
 
 The set with the highest **validation log-likelihood** is chosen; train AIC/BIC are reported alongside.
+
+Notes 12/10: 
+- Model I (Program + Returning Provider) currently performs best, but overpredicts (see [outputs/test_coverage_by_horizon.png])
+- We're investigating what's contributing to overprediction: possibly a) changes over years, b) long tails
+    - To test changes over years, I added Models Q, R, to test changes over years, and changes over years per program (interaction). No improvement-- Model I actually outperforms them.
 
 ## Outputs
 

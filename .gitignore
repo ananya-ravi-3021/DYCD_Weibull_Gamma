@@ -6,3 +6,6 @@ __pycache__/
 
 # For now, leave the data out, too large to be committed. Maybe we pull via API in the future.
 /data
+
+.DS_Store
+settings.json

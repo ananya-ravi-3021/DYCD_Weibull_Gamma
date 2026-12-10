@@ -1,0 +1,9 @@
+parameter,estimate
+c (Weibull shape),1.5491
+gamma (gamma shape),1.3976
+alpha (gamma scale),63.8837
+beta: Discretionary,-3.7798
+beta: Summer Youth Employment,-0.293
+beta: Neighborhood Development,1.2331
+beta: Other program,-0.9962
+beta: returning provider,0.4457
