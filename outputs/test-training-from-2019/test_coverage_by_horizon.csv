@@ -1,0 +1,7 @@
+program_group,contracts,still_unpaid,coverage_50_low,coverage_50_high,coverage_75_low,coverage_75_high,coverage_90_low,coverage_90_high
+All programs,733,14,0.795,0.795,0.93,0.939,0.966,0.974
+COMPASS,25,0,0.76,0.76,0.92,0.92,0.96,0.96
+Discretionary,47,5,0.745,0.745,0.894,1.0,0.894,1.0
+Neighborhood Development,69,0,0.942,0.942,0.971,0.971,1.0,1.0
+Other,508,9,0.77,0.77,0.917,0.919,0.963,0.965
+Summer Youth Employment,84,0,0.869,0.869,1.0,1.0,1.0,1.0

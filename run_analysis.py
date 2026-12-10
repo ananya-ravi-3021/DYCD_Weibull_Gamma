@@ -13,7 +13,7 @@ model_table_path = sys.argv[1] if len(sys.argv) > 1 else "model_table.csv"
 output_folder = sys.argv[2] if len(sys.argv) > 2 else "outputs"
 os.makedirs(output_folder, exist_ok=True)
 
-training_fiscal_years = [2021, 2022, 2023]
+training_fiscal_years = [2019, 2020, 2021, 2022, 2023]
 validation_fiscal_year = 2024
 
 # some still unpaid (right-censored)
@@ -40,7 +40,7 @@ validation_rows = model_table[model_table["start_fiscal_year"] == validation_fis
 testing_rows = model_table[model_table["start_fiscal_year"].isin(testing_fiscal_years)].reset_index(drop=True)
 final_rows = model_table[model_table["start_fiscal_year"].isin(final_fiscal_years)].reset_index(drop=True)
 
-# FY 2021-2023
+# FY 2019-2023
 training_label = f"FY{training_fiscal_years[0]}-FY{training_fiscal_years[-1]}"
 
 # FY 2025-2026
