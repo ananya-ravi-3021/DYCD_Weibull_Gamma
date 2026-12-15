@@ -2,6 +2,10 @@ import warnings
 import numpy as np
 from statsmodels.base.model import GenericLikelihoodModel
 
+# names of the baseline parameters (the ones before the covariate coefficients)
+baseline_parameter_names = ["c (Weibull shape)", "gamma (gamma shape)", "alpha (gamma scale)"]
+number_of_baseline_parameters = len(baseline_parameter_names)
+
 # 1. Construction of Weibull-Gamma Model
 
 # Survival: 1 - WG CDF

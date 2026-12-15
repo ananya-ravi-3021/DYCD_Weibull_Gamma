@@ -4,6 +4,7 @@ import json
 import numpy as np
 import pandas as pd
 import weibull_gamma
+import weibull
 import charts
 
 # data file to load
@@ -13,11 +14,25 @@ model_table_path = sys.argv[1] if len(sys.argv) > 1 else "model_table.csv"
 output_folder = sys.argv[2] if len(sys.argv) > 2 else "outputs"
 os.makedirs(output_folder, exist_ok=True)
 
-training_fiscal_years = [2019, 2020, 2021, 2022, 2023]
-validation_fiscal_year = 2024
+# which model to fit: "weibull_gamma" (default) or "weibull" (regular Weibull, no gamma mixing)
+model_family = sys.argv[3] if len(sys.argv) > 3 else "weibull_gamma"
+# both files have the same functions, so the rest of the script calls survival_model.fit, survival_model.survival, etc.
+survival_model = {"weibull_gamma": weibull_gamma, "weibull": weibull}[model_family]
 
-# some still unpaid (right-censored)
-testing_fiscal_years = [2025, 2026]  
+# which fiscal years are used for training / validation / testing
+# some test contracts are still unpaid (right-censored)
+#   "from-2019": default, the longest training window
+#   "from-2021": the split used in the progress report
+#   "through-2024": everything moved one year later, so training includes FY2024
+year_splits = {
+    "from-2019":    {"training": [2019, 2020, 2021, 2022, 2023], "validation": 2024, "testing": [2025, 2026]},
+    "from-2021":    {"training": [2021, 2022, 2023],             "validation": 2024, "testing": [2025, 2026]},
+    "through-2024": {"training": [2021, 2022, 2023, 2024],       "validation": 2025, "testing": [2026]},
+}
+split_name = sys.argv[4] if len(sys.argv) > 4 else "from-2019"
+training_fiscal_years = year_splits[split_name]["training"]
+validation_fiscal_year = year_splits[split_name]["validation"]
+testing_fiscal_years = year_splits[split_name]["testing"]
 
 # refit the chosen model on all of FY2020-FY2026 for planning outputs
 final_fiscal_years = list(range(2020, 2027))
@@ -43,8 +58,8 @@ final_rows = model_table[model_table["start_fiscal_year"].isin(final_fiscal_year
 # FY 2019-2023
 training_label = f"FY{training_fiscal_years[0]}-FY{training_fiscal_years[-1]}"
 
-# FY 2025-2026
-testing_label = f"FY{testing_fiscal_years[0]}-FY{testing_fiscal_years[-1]}"
+# FY 2025-2026 (just FY2026 if testing on one year)
+testing_label = f"FY{testing_fiscal_years[0]}-FY{testing_fiscal_years[-1]}" if len(testing_fiscal_years) > 1 else f"FY{testing_fiscal_years[0]}"
 
 # FY 2026
 final_label = f"FY{final_fiscal_years[0]}-FY{final_fiscal_years[-1]}"
@@ -183,21 +198,21 @@ for covariate_set_name in covariate_set_names:
     training_covariates = build_covariates(training_rows, covariate_set_name).values
 
     # calculates the log-likelihood for the training covariates
-    model_fit = weibull_gamma.fit(training_rows["week_number"].values, training_rows["paid"].values, training_covariates)
+    model_fit = survival_model.fit(training_rows["week_number"].values, training_rows["paid"].values, training_covariates)
     
     # build covariates from the validation data
     validation_covariates = build_covariates(validation_rows, covariate_set_name).values
 
     # calculates the log-likelihood for the validation covariates
     # one closest to 0 wins
-    validation_log_likelihood = weibull_gamma.log_likelihood(
+    validation_log_likelihood = survival_model.log_likelihood(
         model_fit.params, validation_rows["week_number"].values, validation_rows["paid"].values, validation_covariates
     )
     fitted_models[covariate_set_name] = model_fit
 
     # test log-likelihood for every set: a second out-of-sample check, reported only (never used to pick the model)
     set_testing_covariates = build_covariates(testing_rows, covariate_set_name).values
-    set_test_log_likelihood = weibull_gamma.log_likelihood(
+    set_test_log_likelihood = survival_model.log_likelihood(
         model_fit.params, testing_rows["week_number"].values, testing_rows["paid"].values, set_testing_covariates
     )
 
@@ -240,16 +255,16 @@ chosen_covariate_names = list(build_covariates(training_rows, chosen_set_name).c
 
 testing_covariates = build_covariates(testing_rows, chosen_set_name).values
 
-testing_rows["expected_wait_weeks"] = [weibull_gamma.expected_wait_weeks(chosen_parameters, row) for row in testing_covariates]
+testing_rows["expected_wait_weeks"] = [survival_model.expected_wait_weeks(chosen_parameters, row) for row in testing_covariates]
 
 # how many weeks you need to wait for there to be a 50% chance first payment has arrived 
-testing_rows["median_wait_weeks"] = [weibull_gamma.planning_horizon_weeks(0.50, chosen_parameters, row) for row in testing_covariates]
+testing_rows["median_wait_weeks"] = [survival_model.planning_horizon_weeks(0.50, chosen_parameters, row) for row in testing_covariates]
 
 # how many weeks you need to wait for there to be a 75% chance first payment has arrived 
-testing_rows["horizon_75_weeks"] = [weibull_gamma.planning_horizon_weeks(0.75, chosen_parameters, row) for row in testing_covariates]
+testing_rows["horizon_75_weeks"] = [survival_model.planning_horizon_weeks(0.75, chosen_parameters, row) for row in testing_covariates]
 
 # how many weeks you need to wait for there to be a 90% chance first payment has arrived 
-testing_rows["horizon_90_weeks"] = [weibull_gamma.planning_horizon_weeks(0.90, chosen_parameters, row) for row in testing_covariates]
+testing_rows["horizon_90_weeks"] = [survival_model.planning_horizon_weeks(0.90, chosen_parameters, row) for row in testing_covariates]
 
 # HOW WELL IT DID AGAINST THE HORIZONS - tests whether the model's horizon is really a valid horizon
 #
@@ -298,7 +313,7 @@ coverage_by_horizon.to_csv(os.path.join(output_folder, "test_coverage_by_horizon
 
 # TEST LOG_LIKELIHOOD
 
-test_log_likelihood = weibull_gamma.log_likelihood(
+test_log_likelihood = survival_model.log_likelihood(
     chosen_parameters, testing_rows["week_number"].values, testing_rows["paid"].values, testing_covariates
 )
 
@@ -321,16 +336,18 @@ calibration_by_program.to_csv(os.path.join(output_folder, "test_calibration_by_p
 # 4b) Refit the chosen covariate set on all years (FY2020-FY2026, censoring handled by the likelihood) for planning outputs
 
 final_covariates = build_covariates(final_rows, chosen_set_name).values
-final_fit = weibull_gamma.fit(final_rows["week_number"].values, final_rows["paid"].values, final_covariates)
+final_fit = survival_model.fit(final_rows["week_number"].values, final_rows["paid"].values, final_covariates)
 final_parameters = final_fit.params
-fitted_c, fitted_gamma, fitted_alpha = np.exp(final_parameters[0:3])
 
-parameter_rows = [
-    {"parameter": "c (Weibull shape)", "estimate": fitted_c},
-    {"parameter": "gamma (gamma shape)", "estimate": fitted_gamma},
-    {"parameter": "alpha (gamma scale)", "estimate": fitted_alpha},
-]
-for covariate_name, coefficient_value in zip(chosen_covariate_names, final_parameters[3:]):
+# baseline params are fitted on the log scale, so exp turns them back
+# (c, gamma, alpha for Weibull-Gamma; c, alpha for Weibull)
+number_of_baseline_parameters = survival_model.number_of_baseline_parameters
+parameter_rows = []
+# baseline params first
+for baseline_name, baseline_value in zip(survival_model.baseline_parameter_names, np.exp(final_parameters[:number_of_baseline_parameters])):
+    parameter_rows.append({"parameter": baseline_name, "estimate": baseline_value})
+# then one beta per covariate
+for covariate_name, coefficient_value in zip(chosen_covariate_names, final_parameters[number_of_baseline_parameters:]):
     parameter_rows.append({"parameter": f"beta: {covariate_name}", "estimate": coefficient_value})
 parameter_table = pd.DataFrame(parameter_rows)
 parameter_table["estimate"] = parameter_table["estimate"].round(4)
@@ -356,15 +373,15 @@ example_covariates = build_covariates(example_contracts, chosen_set_name).values
 example_summaries = []
 for example_index, example_name in enumerate(example_contracts["example_name"]):
     covariate_row = example_covariates[example_index]
-    example_shortfall = pd.DataFrame(weibull_gamma.shortfall_table(final_parameters, covariate_row, weekly_payroll, reserve_week_options))
+    example_shortfall = pd.DataFrame(survival_model.shortfall_table(final_parameters, covariate_row, weekly_payroll, reserve_week_options))
     file_stub = example_name.split(",")[0].lower()
     example_shortfall.to_csv(os.path.join(output_folder, f"shortfall_table_{file_stub}.csv"), index=False)
     example_summaries.append({
         "example": example_name,
-        "expected_wait_weeks": round(weibull_gamma.expected_wait_weeks(final_parameters, covariate_row), 1),
-        "median_wait_weeks": weibull_gamma.planning_horizon_weeks(0.50, final_parameters, covariate_row),
-        "horizon_75_weeks": weibull_gamma.planning_horizon_weeks(0.75, final_parameters, covariate_row),
-        "horizon_90_weeks": weibull_gamma.planning_horizon_weeks(0.90, final_parameters, covariate_row),
+        "expected_wait_weeks": round(survival_model.expected_wait_weeks(final_parameters, covariate_row), 1),
+        "median_wait_weeks": survival_model.planning_horizon_weeks(0.50, final_parameters, covariate_row),
+        "horizon_75_weeks": survival_model.planning_horizon_weeks(0.75, final_parameters, covariate_row),
+        "horizon_90_weeks": survival_model.planning_horizon_weeks(0.90, final_parameters, covariate_row),
         "shortfall_table": example_shortfall,
     })
 
@@ -385,7 +402,7 @@ curve_contracts = pd.DataFrame({
 curve_covariates = build_covariates(curve_contracts, chosen_set_name).values
 survival_curves_by_program = {}
 for curve_index, program_name in enumerate(curve_contracts["program_group"]):
-    survival_curves_by_program[program_name] = weibull_gamma.survival(week_grid, final_parameters, curve_covariates[curve_index])
+    survival_curves_by_program[program_name] = survival_model.survival(week_grid, final_parameters, curve_covariates[curve_index])
 
 charts.plot_survival_curves(week_grid, survival_curves_by_program, os.path.join(output_folder, "survival_curves_by_program.png"), planning_fiscal_year)
 charts.plot_calibration_by_program(calibration_by_program, testing_label, os.path.join(output_folder, "test_calibration_by_program.png"))
@@ -396,6 +413,7 @@ charts.plot_model_comparison(validation_table, chosen_set_name, os.path.join(out
 # 7) Text report
 
 report_lines = []
+report_lines.append(f"Model: {model_family}   Year split: {split_name}")
 report_lines.append(f"Training {training_label}: {len(training_rows)} contracts   Validation FY{validation_fiscal_year}: {len(validation_rows)}   Test {testing_label}: {len(testing_rows)} ({int((testing_rows['paid'] == 0).sum())} still unpaid)")
 report_lines.append(f"Final refit {final_label}: {len(final_rows)} contracts ({int((final_rows['paid'] == 0).sum())} right-censored), used for fitted parameters, curves and shortfall tables")
 report_lines.append("")
