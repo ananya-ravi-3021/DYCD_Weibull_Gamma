@@ -1,0 +1,12 @@
+parameter,estimate
+c (Weibull shape),1.154
+alpha (Weibull scale),73.1477
+beta: Discretionary,-1.8633
+beta: Summer Youth Employment,0.7724
+beta: Neighborhood Development,1.0597
+beta: Other program,-0.6147
+beta: July start,0.4313
+beta: registered at start,1.9284
+beta: returning provider,0.2806
+beta: log contract value,0.1644
+beta: term length (years - 1),-0.0479
