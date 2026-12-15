@@ -1,0 +1,91 @@
+Model: weibull   Year split: through-2024
+Training FY2021-FY2024: 6788 contracts   Validation FY2025: 385   Test FY2026: 348 (2 still unpaid)
+Final refit FY2020-FY2026: 7903 contracts (651 right-censored), used for fitted parameters, curves and shortfall tables
+
+=== Validation: covariate selection (higher validation log-likelihood is better; lower AIC/BIC is better) ===
+                                            covariate_set  parameters  train_log_likelihood  train_AIC  train_BIC  validation_log_likelihood  test_log_likelihood  converged  AIC_rank  BIC_rank  validation_rank
+                                               A: program           6              -31700.4    63412.8    63453.7                    -1644.1              -1277.7       True        18        18               13
+                     B: + July start, registered at start           8              -31439.4    62894.9    62949.5                    -1652.0              -1155.3       True         6         6               17
+                                  C: + returning provider           9              -31374.3    62766.7    62828.1                    -1652.5              -1156.9       True         5         5               18
+                                       D: + value, length          11              -31114.7    62251.4    62326.5                    -1619.5              -1213.7       True         3         3                6
+                                     E: + payment history          13              -31059.5    62144.9    62233.6                    -1609.9              -1205.0       True         2         1                2
+                                         F: + interaction          14              -31058.4    62144.8    62240.3                    -1609.2              -1205.0       True         1         2                1
+                                  G: program + July start           7              -31689.7    63393.5    63441.2                    -1646.4              -1273.5       True        17        17               16
+                         H: program + registered at start           7              -31479.1    62972.2    63020.0                    -1642.7              -1162.3       True         7         7                8
+                          I: program + returning provider           7              -31636.3    63286.7    63334.4                    -1644.9              -1278.9       True        15        12               14
+                               J: program + value, length           8              -31374.5    62765.1    62819.7                    -1616.6              -1337.5       True         4         4                4
+                             K: program + payment history           8              -31537.2    63090.4    63144.9                    -1629.1              -1275.1       True        10        10                7
+             L: program + returning provider, interaction           8              -31634.7    63285.3    63339.9                    -1643.9              -1278.5       True        14        14               11
+       M: program + returning provider, Other x returning           8              -31632.9    63281.8    63336.4                    -1643.7              -1280.5       True        12        13               10
+N: program + returning provider, Neighborhood x returning           8              -31636.0    63288.1    63342.6                    -1644.9              -1279.8       True        16        15               14
+ O: program + returning provider, all program x returning          10              -31632.5    63285.0    63353.2                    -1643.6              -1281.2       True        13        16                9
+      P: program + payment history, all program x history          11              -31520.0    63062.0    63137.1                    -1619.2              -1274.3       True         9         9                5
+                   Q: program + returning provider + year           8              -31617.3    63250.7    63305.3                    -1612.3              -1225.7       True        11        11                3
+   R: program + returning provider + year, program x year          12              -31513.3    63050.7    63132.5                    -1643.9              -1450.5       True         8         8               11
+Best by training AIC: F: + interaction
+Best by training BIC: E: + payment history
+Best by validation log-likelihood: F: + interaction
+Chosen covariate set (by validation log-likelihood): F: + interaction
+
+=== Fitted parameters (chosen model, refit on FY2020-FY2026; converged: True) ===
+                      parameter  estimate
+              c (Weibull shape)    1.1697
+          alpha (Weibull scale)   99.2463
+            beta: Discretionary   -1.5930
+  beta: Summer Youth Employment    0.7633
+ beta: Neighborhood Development    1.1159
+            beta: Other program   -0.5576
+               beta: July start    0.4232
+      beta: registered at start    1.9428
+       beta: returning provider    0.1367
+       beta: log contract value    0.1537
+  beta: term length (years - 1)   -0.0636
+      beta: has payment history    0.4629
+ beta: log prior wait (history)    0.0148
+beta: Discretionary x returning   -0.1917
+Positive beta = paid sooner; negative beta = paid later.
+
+=== Test (FY2026, model trained on FY2021-FY2024) ===
+Test log-likelihood: -1205.0
+Model 90% horizon coverage: 99.4% to 99.7%   (target 90%)   average horizon: 76.0 weeks
+Coverage is a range because some test contracts are still unpaid and have not yet reached their horizon.
+Actual mean weeks is a lower bound for programs with contracts still unpaid.
+                          contracts  still_unpaid  actual_median_weeks  predicted_median_weeks  actual_mean_weeks  predicted_expected_weeks  predicted_horizon_75_weeks  predicted_horizon_90_weeks  coverage_low  coverage_high
+program_group                                                                                                                                                                                                                   
+COMPASS                           1             0                  1.0                     6.0               1.00                      7.62                        10.0                        15.0          1.00           1.00
+Discretionary                     2             0                 63.0                   154.0              63.00                    188.93                       263.0                       389.0          1.00           1.00
+Neighborhood Development         69             0                  1.0                     2.0               1.77                      3.53                         3.0                         5.0          1.00           1.00
+Other                           192             2                 11.0                    42.0              11.74                     56.72                        71.0                       104.5          0.99           0.99
+Summer Youth Employment          84             0                 10.0                    13.0              11.67                     16.71                        22.0                        32.0          1.00           1.00
+
+Coverage of the 50%, 75% and 90% horizons (share of test contracts paid within each; low counts unknowns as misses, high as hits):
+           program_group  contracts  still_unpaid  coverage_50_low  coverage_50_high  coverage_75_low  coverage_75_high  coverage_90_low  coverage_90_high
+            All programs        348             2            0.922             0.925            0.983             0.986            0.994             0.997
+                 COMPASS          1             0            1.000             1.000            1.000             1.000            1.000             1.000
+           Discretionary          2             0            1.000             1.000            1.000             1.000            1.000             1.000
+Neighborhood Development         69             0            0.957             0.957            0.957             0.957            1.000             1.000
+                   Other        192             2            0.979             0.984            0.990             0.995            0.990             0.995
+ Summer Youth Employment         84             0            0.762             0.762            0.988             0.988            1.000             1.000
+
+=== COMPASS, returning, 2-year, FY2026, $20,000/week payroll ===
+Expected wait 21.8 weeks   median 17 weeks   75% horizon 30 weeks   90% horizon 46 weeks
+ reserve_weeks  reserve_dollars  probability_cash_runs_out  expected_shortfall_dollars
+            13           260000                      0.590                    224700.0
+            26           520000                      0.305                    108800.0
+            39           780000                      0.148                     50600.0
+            52          1040000                      0.069                     22700.0
+            78          1560000                      0.014                      4300.0
+           104          2080000                      0.002                       700.0
+           156          3120000                      0.000                         0.0
+
+=== Discretionary, returning, 1-year, FY2026, $20,000/week payroll ===
+Expected wait 93.1 weeks   median 72 weeks   75% horizon 130 weeks   90% horizon 200 weeks
+ reserve_weeks  reserve_dollars  probability_cash_runs_out  expected_shortfall_dollars
+            13           260000                      0.910                   1611200.0
+            26           520000                      0.809                   1386800.0
+            39           780000                      0.711                   1188400.0
+            52          1040000                      0.620                   1014700.0
+            78          1560000                      0.464                    732900.0
+           104          2080000                      0.341                    523700.0
+           156          3120000                      0.178                    260600.0
+

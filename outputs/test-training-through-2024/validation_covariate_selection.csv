@@ -1,0 +1,19 @@
+covariate_set,parameters,train_log_likelihood,train_AIC,train_BIC,validation_log_likelihood,test_log_likelihood,converged,AIC_rank,BIC_rank,validation_rank
+A: program,7,-31378.9,62771.8,62819.6,-1646.4,-1305.1,True,18,18,15
+"B: + July start, registered at start",9,-30994.0,62006.0,62067.4,-1634.9,-1076.4,True,5,5,8
+C: + returning provider,10,-30960.1,61940.2,62008.4,-1631.1,-1075.6,True,4,4,7
+"D: + value, length",12,-30823.8,61671.5,61753.4,-1619.0,-1124.1,True,3,3,3
+E: + payment history,14,-30764.9,61557.7,61653.2,-1613.3,-1107.6,True,2,1,1
+F: + interaction,15,-30761.9,61553.8,61656.1,-1619.1,-1108.2,True,1,2,4
+G: program + July start,8,-31347.0,62709.9,62764.5,-1679.4,-1306.7,True,17,17,17
+H: program + registered at start,8,-31031.5,62079.1,62133.6,-1654.5,-1058.1,True,6,6,16
+I: program + returning provider,8,-31333.4,62682.8,62737.4,-1644.5,-1303.6,True,15,13,13
+"J: program + value, length",9,-31181.4,62380.9,62442.3,-1620.3,-1331.6,True,8,8,5
+K: program + payment history,9,-31247.7,62513.4,62574.8,-1637.2,-1304.5,True,10,10,9
+"L: program + returning provider, interaction",9,-31333.3,62684.7,62746.1,-1643.9,-1303.3,True,16,15,12
+"M: program + returning provider, Other x returning",9,-31331.3,62680.6,62742.0,-1641.2,-1304.5,True,14,14,10
+"N: program + returning provider, Neighborhood x returning",9,-31328.6,62675.2,62736.6,-1644.8,-1309.2,True,13,12,14
+"O: program + returning provider, all program x returning",11,-31325.3,62672.7,62747.7,-1641.6,-1310.6,True,12,16,11
+"P: program + payment history, all program x history",12,-31227.0,62478.0,62559.9,-1623.8,-1311.5,True,9,9,6
+Q: program + returning provider + year,9,-31319.7,62657.5,62718.9,-1614.1,-1248.8,True,11,11,2
+"R: program + returning provider + year, program x year",13,-31108.7,62243.4,62332.1,-1706.0,-1790.7,True,7,7,18
