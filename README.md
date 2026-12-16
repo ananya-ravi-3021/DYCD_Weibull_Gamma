@@ -40,11 +40,12 @@ This basic site simulates how the chosen model would be used, from the Nonprofit
 2. Fill out the necessary information about the nonprofit (covariate information)
 3. Enter the contract start date and weekly payroll
 
-The planner automatically calculates:
+<img src="docs/planner.png" width="650" alt="DYCD payroll reserve planner showing a 9-week reserve of $180,000 for a returning COMPASS provider">
+
+The planner uses the fitted parameters from `Model I` and assumes the contract is still unpaid today. It planner automatically calculates:
 - Estimated time remaining until first payment
 - Estimated payroll reserves needed at the 50% and 90% payment horizons
 
-The planner uses the fitted parameters from `Model I` and assumes the contract is still unpaid today.
 
 ## Implementation
 

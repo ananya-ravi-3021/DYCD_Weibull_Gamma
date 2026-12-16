@@ -12,7 +12,7 @@
     color: #163e36;
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
-  main { width: min(100% - 40px, 990px); margin: clamp(32px, 7vh, 90px) auto 32px; }
+  main { width: min(100% - 40px, 990px); margin: 32px auto; }
   header { display: flex; align-items: end; justify-content: space-between; margin-bottom: 32px; }
   h1, h2, p { margin: 0; }
   h1, h2, .amount, .date { font-family: Georgia, serif; font-weight: normal; line-height: 1.15; }
@@ -51,9 +51,10 @@
   section p { color: #d2e5d9; font-size: 15px; }
   .heading { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; }
   .heading svg { width: 22px; stroke: #f4c575; fill: none; stroke-width: 1.6; }
-  .amount { font-size: min(68px, 16cqi, 165cqi / var(--digits, 8)); margin: 12px 0 6px; letter-spacing: -.045em; color: #ffda92; }
-  .payment { border-top: 1px solid #487066; padding: 24px 0 26px; margin: 26px 0 auto; }
-  .date { font-size: 32px; letter-spacing: -.025em; margin: 12px 0 6px; }
+  .amount, .date { font-size: min(40px, 10cqi, 165cqi / var(--digits, 8)); margin: 12px 0 6px; letter-spacing: -.025em; }
+  .amount { color: #ffda92; }
+  .payment { border-bottom: 1px solid #487066; padding-bottom: 26px; margin-bottom: 24px; }
+  #calculation { padding-bottom: 26px; margin-bottom: auto; }
   .buffer { background: #225349; padding: 18px 21px; border-radius: 12px; }
   .buffer p { margin-top: 5px; }
   .buffer strong { color: #ffda92; white-space: nowrap; }
@@ -75,7 +76,7 @@
     <div>
       <!-- <div class="kicker">DYCD · NONPROFIT FINANCE</div> -->
       <h1>DYCD Provider reserve planner</h1>
-      <p>Model-backed estimate of how much cash to keep on hand until your first City payment.</p>
+      <p>Model-backed estimate of how much cash to keep on hand until your first City payment</p>
     </div>
     <svg class="skyline" viewBox="0 0 350 135" fill="none" aria-hidden="true">
       <circle cx="250" cy="62" r="42" fill="#f6cd83"/>
@@ -119,12 +120,6 @@
       </div>
     </form>
     <section aria-live="polite" aria-atomic="true">
-      <div class="heading">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h16v-5"/><rect x="14" y="10" width="8" height="6" rx="2"/><path d="M16 13h2"/></svg>
-        Estimated payroll reserve
-      </div>
-      <div class="amount" id="reserve"></div>
-      <p id="calculation"></p>
       <div class="payment">
         <div class="heading">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18m-14 4h2m2 0h2m2 0h2M7 17h2m2 0h2"/></svg>
@@ -133,6 +128,12 @@
         <div class="date" id="payment-date"></div>
         <p id="wait"></p>
       </div>
+      <div class="heading">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h16v-5"/><rect x="14" y="10" width="8" height="6" rx="2"/><path d="M16 13h2"/></svg>
+        Estimated payroll reserve
+      </div>
+      <div class="amount" id="reserve"></div>
+      <p id="calculation"></p>
       <div class="buffer">
         <b>Planning for a longer wait?</b>
         <p id="longer">The model estimates a 90% chance of payment within <strong id="weeks"></strong>.
@@ -191,7 +192,7 @@
     const median = remainingWeeks(0.5);
     const cushion = remainingWeeks(0.9);
     reserve.textContent = dollars.format(median * amount);
-    reserve.style.setProperty("--digits", reserve.textContent.length);
+    reserve.parentElement.style.setProperty("--digits", reserve.textContent.length);
     calculation.textContent = median + " weeks of payroll at " + dollars.format(amount) + " per week";
     payment.textContent = calendar.format(today + median * week);
     wait.textContent = "Median wait of " + median + " weeks from today";
