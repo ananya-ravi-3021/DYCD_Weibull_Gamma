@@ -1,0 +1,55 @@
+validation_year,model,covariate_set,training_contracts,converged,design_rank,design_columns,identifiable,selected
+2023,A,A: program,4855,True,5,5,True,False
+2023,B,"B: + July start, registered at start",4855,True,7,7,True,False
+2023,C,C: + returning provider,4855,True,8,8,True,False
+2023,D,"D: + value, length",4855,True,10,10,True,False
+2023,E,E: + payment history,4855,True,12,12,True,False
+2023,F,F: + interaction,4855,True,13,13,True,True
+2023,G,G: program + July start,4855,True,6,6,True,False
+2023,H,H: program + registered at start,4855,True,6,6,True,False
+2023,I,I: program + returning provider,4855,True,6,6,True,False
+2023,J,"J: program + value, length",4855,True,7,7,True,False
+2023,K,K: program + payment history,4855,True,7,7,True,False
+2023,L,"L: program + returning provider, interaction",4855,True,7,7,True,False
+2023,M,"M: program + returning provider, Other x returning",4855,True,7,7,True,False
+2023,N,"N: program + returning provider, Neighborhood x returning",4855,True,7,7,True,False
+2023,O,"O: program + returning provider, all program x returning",4855,True,9,9,True,False
+2023,P,"P: program + payment history, all program x history",4855,True,10,10,True,False
+2023,Q,Q: program + returning provider + year,4855,True,7,7,True,False
+2023,R,"R: program + returning provider + year, program x year",4855,True,10,11,False,False
+2024,A,A: program,6414,True,5,5,True,False
+2024,B,"B: + July start, registered at start",6414,True,7,7,True,False
+2024,C,C: + returning provider,6414,True,8,8,True,False
+2024,D,"D: + value, length",6414,True,10,10,True,False
+2024,E,E: + payment history,6414,True,12,12,True,False
+2024,F,F: + interaction,6414,True,13,13,True,False
+2024,G,G: program + July start,6414,True,6,6,True,False
+2024,H,H: program + registered at start,6414,True,6,6,True,False
+2024,I,I: program + returning provider,6414,True,6,6,True,False
+2024,J,"J: program + value, length",6414,True,7,7,True,False
+2024,K,K: program + payment history,6414,True,7,7,True,True
+2024,L,"L: program + returning provider, interaction",6414,True,7,7,True,False
+2024,M,"M: program + returning provider, Other x returning",6414,True,7,7,True,False
+2024,N,"N: program + returning provider, Neighborhood x returning",6414,True,7,7,True,False
+2024,O,"O: program + returning provider, all program x returning",6414,True,9,9,True,False
+2024,P,"P: program + payment history, all program x history",6414,True,10,10,True,False
+2024,Q,Q: program + returning provider + year,6414,True,7,7,True,False
+2024,R,"R: program + returning provider + year, program x year",6414,True,11,11,True,False
+2025,A,A: program,7876,True,5,5,True,False
+2025,B,"B: + July start, registered at start",7876,True,7,7,True,False
+2025,C,C: + returning provider,7876,True,8,8,True,False
+2025,D,"D: + value, length",7876,True,10,10,True,False
+2025,E,E: + payment history,7876,True,12,12,True,True
+2025,F,F: + interaction,7876,True,13,13,True,False
+2025,G,G: program + July start,7876,True,6,6,True,False
+2025,H,H: program + registered at start,7876,True,6,6,True,False
+2025,I,I: program + returning provider,7876,True,6,6,True,False
+2025,J,"J: program + value, length",7876,True,7,7,True,False
+2025,K,K: program + payment history,7876,True,7,7,True,False
+2025,L,"L: program + returning provider, interaction",7876,True,7,7,True,False
+2025,M,"M: program + returning provider, Other x returning",7876,True,7,7,True,False
+2025,N,"N: program + returning provider, Neighborhood x returning",7876,True,7,7,True,False
+2025,O,"O: program + returning provider, all program x returning",7876,True,9,9,True,False
+2025,P,"P: program + payment history, all program x history",7876,True,10,10,True,False
+2025,Q,Q: program + returning provider + year,7876,True,7,7,True,False
+2025,R,"R: program + returning provider + year, program x year",7876,True,11,11,True,False

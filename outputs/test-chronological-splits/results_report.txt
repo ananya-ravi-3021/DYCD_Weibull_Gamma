@@ -1,0 +1,88 @@
+CHRONOLOGICAL VALIDATION EXPERIMENT
+
+Training always starts in FY2019. Validation years: FY2023, FY2024, FY2025.
+For each fold, fit all 18 specifications on earlier cohorts and select by that fold's validation likelihood.
+FY2026 is a separate later comparison cohort for all three runs; it was not used to select the fold winners.
+Source files were not changed. Each run used a temporary copy of run_analysis.py with the three split settings changed.
+
+MAIN FINDINGS
+- The validation winner changes: F for FY2023, K for FY2024, E for FY2025.
+- K has the highest pooled validation likelihood. P is narrowly ahead when giving each validation year equal weight.
+- Q loses to I in every validation year. The shared year trend still does not help.
+- Overprediction persists: the FY2025 winner has 77.1% coverage at its nominal 50% horizon.
+- Program composition changes greatly between years. FY2023 is dominated by Discretionary; FY2025 by Other.
+
+WINNERS BY VALIDATION YEAR
+ validation_year  training_contracts model  contracts  ll_per_contract  coverage_50_low  coverage_50_high  coverage_75_low  coverage_75_high  coverage_90_low  coverage_90_high
+            2023                4855     F       1559          -4.7549           0.4869            0.4869           0.7736            0.7749           0.8409            0.9769
+            2024                6414     K       1462          -4.5206           0.5787            0.5787           0.8748            0.8892           0.9193            0.9494
+            2025                7876     E        385          -4.1269           0.7714            0.7714           0.8961            0.9091           0.9506            0.9662
+
+PROGRAM RESULTS FOR EACH YEAR'S WINNER
+ validation_year model            program_group  training_contracts  contracts  still_unpaid  observed_elapsed_median_weeks  predicted_median_weeks  ll_per_contract  coverage_50_low  coverage_50_high  coverage_90_low  coverage_90_high
+            2023     F             All programs                4855       1559           213                           83.0                    87.0          -4.7549           0.4869            0.4869           0.8409            0.9769
+            2023     F                  COMPASS                1590          8             0                           40.0                    26.0          -4.7446           0.0000            0.0000           1.0000            1.0000
+            2023     F            Discretionary                2296       1349           211                           96.0                    89.0          -4.7806           0.4974            0.4974           0.8428            0.9993
+            2023     F Neighborhood Development                 187         77             0                           10.0                     3.0          -4.5235           0.0000            0.0000           0.5714            0.5714
+            2023     F                    Other                 422        124             2                           39.0                    51.0          -4.6310           0.7016            0.7016           0.9758            0.9839
+            2023     F  Summer Youth Employment                 360          1             0                           14.0                    19.0          -3.3550           1.0000            1.0000           1.0000            1.0000
+            2024     K             All programs                6414       1462            46                           61.0                    84.0          -4.5206           0.5787            0.5787           0.9193            0.9494
+            2024     K                  COMPASS                1598        436             1                            3.0                     9.0          -3.1875           0.8096            0.8096           0.9450            0.9450
+            2024     K            Discretionary                3645        769            44                           94.0                    89.0          -5.2100           0.4681            0.4681           0.9428            1.0000
+            2024     K Neighborhood Development                 264          5             1                           77.0                     6.0          -7.8160           0.0000            0.0000           0.0000            0.0000
+            2024     K                    Other                 546        252             0                           24.0                    23.0          -4.6577           0.5278            0.5278           0.8214            0.8214
+            2024     K  Summer Youth Employment                 361          0             0                            NaN                     NaN              NaN              NaN               NaN              NaN               NaN
+            2025     E             All programs                7876        385            12                           13.0                    27.0          -4.1269           0.7714            0.7714           0.9506            0.9662
+            2025     E                  COMPASS                2034         24             0                            6.0                    10.0          -3.0796           0.7500            0.7500           0.9583            0.9583
+            2025     E            Discretionary                4414         45             5                           93.0                   109.0          -4.8232           0.7111            0.7111           0.8889            1.0000
+            2025     E Neighborhood Development                 269          0             0                            NaN                     NaN              NaN              NaN               NaN              NaN               NaN
+            2025     E                    Other                 798        316             7                           12.0                    26.0          -4.1074           0.7816            0.7816           0.9589            0.9620
+            2025     E  Summer Youth Employment                 361          0             0                            NaN                     NaN              NaN              NaN               NaN              NaN               NaN
+
+I/K/Q/R LIKELIHOOD PER VALIDATION CONTRACT (higher is better)
+validation_year    2023    2024    2025
+model                                  
+I               -4.8741 -4.5429 -4.1876
+K               -4.8691 -4.5206 -4.1668
+Q               -4.8921 -4.7709 -4.1906
+R               -4.8134 -5.2266 -4.3243
+
+AGGREGATE VALIDATION SCORES
+Pooled scores weight contracts equally; the mean-year score weights the three years equally. These answer different questions.
+model  total_validation_ll  validation_contracts  mean_year_ll_per_contract  all_converged  all_identifiable  pooled_ll_per_contract
+    K          -15804.1707                  3406                    -4.5188           True              True                 -4.6401
+    P          -15824.5214                  3406                    -4.5162           True              True                 -4.6461
+    B          -15835.5723                  3406                    -4.5307           True              True                 -4.6493
+    I          -15852.7670                  3406                    -4.5349           True              True                 -4.6544
+    C          -15853.5738                  3406                    -4.5330           True              True                 -4.6546
+    L          -15857.9138                  3406                    -4.5423           True              True                 -4.6559
+    M          -15861.0854                  3406                    -4.5335           True              True                 -4.6568
+    N          -15861.3464                  3406                    -4.5367           True              True                 -4.6569
+    A          -15863.1530                  3406                    -4.5390           True              True                 -4.6574
+    H          -15870.9400                  3406                    -4.5481           True              True                 -4.6597
+    O          -15876.0131                  3406                    -4.5391           True              True                 -4.6612
+    G          -15972.8576                  3406                    -4.5831           True              True                 -4.6896
+    J          -16103.8847                  3406                    -4.5872           True              True                 -4.7281
+    Q          -16215.2609                  3406                    -4.6179           True              True                 -4.7608
+    D          -16447.1812                  3406                    -4.6632           True              True                 -4.8289
+    E          -16501.7939                  3406                    -4.6697           True              True                 -4.8449
+    F          -16593.6472                  3406                    -4.7036           True              True                 -4.8719
+    R          -16810.2862                  3406                    -4.7881           True             False                 -4.9355
+
+FIT CHECKS AND LIMITATIONS
+All 54 fits reported optimizer convergence. Split separation, program counts, likelihood sums and horizon-order/coverage checks passed.
+R in the FY2023 validation fold is not fully identifiable: all Neighborhood Development training rows start in FY2021, making its year-interaction column zero. Do not interpret its separate year coefficient or extrapolations as learned from data. This run also produced a Hessian-inversion warning.
+No Summer Youth contracts occur in FY2024 or FY2025 validation; FY2023 has only one. Neighborhood Development has 77, 5 and 0 validation contracts respectively.
+A missing program is recorded with n=0 and blank scores, not with a zero likelihood or zero coverage.
+Observed elapsed medians include censored waits and are not estimates of completed waits. Horizon coverage ranges retain the uncertainty from unpaid contracts.
+Fold-winner calibration uses the same validation data that selected the winner, so it is descriptive rather than an independent assessment.
+These are cohort-based checks using the current data snapshot, not historical as-of simulations: some training outcomes were observed after the hypothetical fold boundary.
+FY2025 and FY2026 have already informed earlier experiments; these results are exploratory, not a fresh untouched test.
+
+FILES
+- validation_by_year.csv: all 18 models in each fold, overall likelihood, coverage and ranks.
+- validation_by_year_and_program.csv: all models by fold and program, including absent programs.
+- validation_winners_by_program.csv: per-program metrics for each fold winner.
+- aggregate_validation.csv: pooled and equal-year likelihood summaries.
+- fit_checks.csv: convergence and design identifiability for each fit.
+- validate-FY2023/, validate-FY2024/, validate-FY2025/: usual analysis outputs; test files refer to FY2026 and planning outputs are the separate all-years refit.

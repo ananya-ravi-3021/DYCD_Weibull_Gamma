@@ -67,13 +67,15 @@ Raw data:
 
 The set with the highest **validation log-likelihood** is chosen; train AIC/BIC are reported alongside.
 
-Updates 12/10: 
+Potential Improvement Experiments: 
 - Model I (Program + Returning Provider) currently performs best, but overpredicts (see [outputs/test_coverage_by_horizon.png])
 - We're investigating what's contributing to overprediction. Each test/investigation has a report:
     1) Investigation: adding (year) and (year x program) covariates.
-    - See [report](potential_improvements/year_covars_report.md).
-    2) Investigation: extending training data to 2019 (from 2021).
-    - New best model chosen, model K with a lowered Val LL than the previous best. However, overprediction remains, and in fact, some horizon metrics are worse (for model K, versus previous best model I).
+        - See [year_covars_report](potential_improvements/year_covars_report.md)
+    2) Investigation: extending training data to 2019 (from 2021)
+        - New best model chosen, model K with a lowered Val LL than the previous best. However, overprediction remains, and in fact, some horizon metrics are worse (for model K, versus previous best model I).
+    3)  Investigation: test various validation years and different training splits
+        - See  [different_splits_report](potential_improvements/different_splits_report.md)
 
 ## Outputs
 
