@@ -21,15 +21,15 @@ survival_model = {"weibull_gamma": weibull_gamma, "weibull": weibull}[model_fami
 
 # which fiscal years are used for training / validation / testing
 # some test contracts are still unpaid (right-censored)
-#   "from-2019": default, the longest training window
-#   "from-2021": the split used in the progress report
+#   "from-2019": the longest training window
+#   "from-2021": default, the split used in the progress report
 #   "through-2024": everything moved one year later, so training includes FY2024
 year_splits = {
     "from-2019":    {"training": [2019, 2020, 2021, 2022, 2023], "validation": 2024, "testing": [2025, 2026]},
     "from-2021":    {"training": [2021, 2022, 2023],             "validation": 2024, "testing": [2025, 2026]},
     "through-2024": {"training": [2021, 2022, 2023, 2024],       "validation": 2025, "testing": [2026]},
 }
-split_name = sys.argv[4] if len(sys.argv) > 4 else "from-2019"
+split_name = sys.argv[4] if len(sys.argv) > 4 else "from-2021"
 training_fiscal_years = year_splits[split_name]["training"]
 validation_fiscal_year = year_splits[split_name]["validation"]
 testing_fiscal_years = year_splits[split_name]["testing"]

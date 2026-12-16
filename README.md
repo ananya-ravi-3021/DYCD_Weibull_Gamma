@@ -18,7 +18,7 @@ We built a model that a nonprofit director can use to understand what payment de
 |---|---|
 | `prepare_data.py` | Joins DYCD Contracts with Checkbook NYC spending → `model_table.csv` |
 | `weibull_gamma.py` | The model: survival function, likelihood (weekly interval + right censoring), fitting, planning horizon, expected wait, shortfall |
-| `run_analysis.py` | By default, trains on FY2019–23, selects covariates using FY2024, tests on FY2025–26 (some still unpaid), then refits on FY2020–26 for planning charts and tables. |
+| `run_analysis.py` | By default, trains on FY2021–23, selects covariates using FY2024, tests on FY2025–26 (some still unpaid), then refits on FY2020–26 for planning charts and tables. |
 | `charts.py` | Draws the three charts, called by `run_analysis.py` |
 | `model_table.csv` | The full contract data (one row per contract), generated via `prepare_data.py`
 | `outputs/` | All results from the last run. <br> Subdirs (`outputs/test-*`) show results of test experiements we did while trying out different variations of the model |
@@ -144,5 +144,5 @@ We tried four ways to improve the model's predictions:
 | 75% horizon coverage (test) | 91.1–92.0% | 93.0–93.9% | 96.0–96.3% | 94.4–95.2% |
 | 90% horizon coverage (test) | 96.7–97.5% | 96.6–97.4% | 99.1–99.4% | 97.5–98.8% |
 
-Preferred Model: `Model I`
-We prefer Model I because our primary goal is payroll planning, and its horizon coverage was closest to the 50% and 75% targets among models evaluated on the same test set.
+#### Preferred Model: `Model I`
+Given our primary objective of payroll reserve planning, we prioritize horizon calibration. Although Model K achieved a higher log-likelihood, Model I's coverage was closer to the 50% and 75% targets, with nearly identical coverage at the 90% horizon. We therefore prefer Model I for our application, while acknowledging that it still overestimates payment delays overall.
