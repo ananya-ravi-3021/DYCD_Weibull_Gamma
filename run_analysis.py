@@ -7,6 +7,7 @@ import weibull_gamma
 import weibull
 import charts
 from covariates import build_covariates, covariate_set_names
+from evaluation import evaluate_model
 
 # data file to load
 model_table_path = sys.argv[1] if len(sys.argv) > 1 else "model_table.csv"
@@ -54,15 +55,6 @@ training_rows = model_table[model_table["start_fiscal_year"].isin(training_fisca
 validation_rows = model_table[model_table["start_fiscal_year"] == validation_fiscal_year].reset_index(drop=True)
 testing_rows = model_table[model_table["start_fiscal_year"].isin(testing_fiscal_years)].reset_index(drop=True)
 final_rows = model_table[model_table["start_fiscal_year"].isin(final_fiscal_years)].reset_index(drop=True)
-
-# FY 2019-2023
-training_label = f"FY{training_fiscal_years[0]}-FY{training_fiscal_years[-1]}"
-
-# FY 2025-2026 (just FY2026 if testing on one year)
-testing_label = f"FY{testing_fiscal_years[0]}-FY{testing_fiscal_years[-1]}" if len(testing_fiscal_years) > 1 else f"FY{testing_fiscal_years[0]}"
-
-# FY 2026
-final_label = f"FY{final_fiscal_years[0]}-FY{final_fiscal_years[-1]}"
 
 # 2) Calculate reference values for the covariates using only the training data
 
@@ -139,61 +131,15 @@ chosen_covariate_names = list(build_covariates(training_rows, chosen_set_name, m
 
 testing_covariates = build_covariates(testing_rows, chosen_set_name, median_log_amount, median_prior_wait).values
 
-testing_rows["expected_wait_weeks"] = [survival_model.expected_wait_weeks(chosen_parameters, row) for row in testing_covariates]
-
-# how many weeks you need to wait for there to be a 50% chance first payment has arrived 
-testing_rows["median_wait_weeks"] = [survival_model.planning_horizon_weeks(0.50, chosen_parameters, row) for row in testing_covariates]
-
-# how many weeks you need to wait for there to be a 75% chance first payment has arrived 
-testing_rows["horizon_75_weeks"] = [survival_model.planning_horizon_weeks(0.75, chosen_parameters, row) for row in testing_covariates]
-
-# how many weeks you need to wait for there to be a 90% chance first payment has arrived 
-testing_rows["horizon_90_weeks"] = [survival_model.planning_horizon_weeks(0.90, chosen_parameters, row) for row in testing_covariates]
-
-# HOW WELL IT DID AGAINST THE HORIZONS - tests whether the model's horizon is really a valid horizon
-#
-# Example with four real test contracts:
-#
-#   contract            paid?  weeks waited  90% horizon   within_horizon  outcome_unknown  within_or_unknown
-#   A  Discretionary    yes    87            330           True            False            True      -> hit
-#   B  Other            yes    84            73            False           False            False     -> miss (paid after its horizon)
-#   C  Discretionary    no     124 so far    330           False           True             True      -> unknown (could still be paid in time)
-#   D  Other            no     124 so far    73            False           False            False     -> miss (horizon already passed)
-#
-# Over all 733 test contracts: 710 hits, 9 paid late, 7 unknown, 7 unpaid past their horizon.
-#   test_coverage_low  = 710 / 733       = 96.9%   (unknowns counted as misses)
-#   test_coverage_high = (710 + 7) / 733 = 97.8%   (unknowns counted as hits)
-#
-# true when the contract was paid, and in a week no later than 90% horizon
-testing_rows["paid_within_horizon"] = (testing_rows["paid"] == 1) & (testing_rows["week_number"] <= testing_rows["horizon_90_weeks"])
-
-# horizon outcome unknown -> contract is still unpaid, but the data ends before its 90%
-testing_rows["horizon_outcome_unknown"] = (testing_rows["paid"] == 0) & (testing_rows["week_number"] < testing_rows["horizon_90_weeks"])
-
-# either of the above 2 are true
-testing_rows["paid_within_horizon_or_unknown"] = testing_rows["paid_within_horizon"] | testing_rows["horizon_outcome_unknown"]
+testing_rows, coverage_by_horizon, calibration_by_program = evaluate_model(
+    survival_model, chosen_parameters, testing_rows, testing_covariates
+)
 
 # hits
 test_coverage_low = testing_rows["paid_within_horizon"].mean()
 
 # hits + unknowns
 test_coverage_high = testing_rows["paid_within_horizon_or_unknown"].mean()
-
-# the same hit / unknown check repeated for the 50%, 75% and 90% horizons, overall and for each program
-# a well-calibrated model has about 50% of contracts paid within the 50% horizon, 75% within the 75% horizon, and so on
-horizon_columns = {50: "median_wait_weeks", 75: "horizon_75_weeks", 90: "horizon_90_weeks"}
-coverage_rows = []
-program_groups_to_report = [("All programs", testing_rows)] + list(testing_rows.groupby("program_group"))
-for program_name, program_rows in program_groups_to_report:
-    coverage_row = {"program_group": program_name, "contracts": len(program_rows), "still_unpaid": int((program_rows["paid"] == 0).sum())}
-    for target_percent, horizon_column in horizon_columns.items():
-        paid_within = (program_rows["paid"] == 1) & (program_rows["week_number"] <= program_rows[horizon_column])
-        outcome_unknown = (program_rows["paid"] == 0) & (program_rows["week_number"] < program_rows[horizon_column])
-        coverage_row[f"coverage_{target_percent}_low"] = round(paid_within.mean(), 3)
-        coverage_row[f"coverage_{target_percent}_high"] = round((paid_within | outcome_unknown).mean(), 3)
-    coverage_rows.append(coverage_row)
-coverage_by_horizon = pd.DataFrame(coverage_rows)
-coverage_by_horizon.to_csv(os.path.join(output_folder, "test_coverage_by_horizon.csv"), index=False)
 
 # TEST LOG_LIKELIHOOD
 
@@ -202,19 +148,7 @@ test_log_likelihood = survival_model.log_likelihood(
 )
 
 testing_rows.to_csv(os.path.join(output_folder, "test_predictions.csv"), index=False)
-
-calibration_by_program = testing_rows.groupby("program_group").agg(
-    contracts=("week_number", "size"),
-    still_unpaid=("paid", lambda paid_values: int((paid_values == 0).sum())),
-    actual_median_weeks=("week_number", "median"),
-    predicted_median_weeks=("median_wait_weeks", "median"),
-    actual_mean_weeks=("week_number", "mean"),
-    predicted_expected_weeks=("expected_wait_weeks", "mean"),
-    predicted_horizon_75_weeks=("horizon_75_weeks", "median"),
-    predicted_horizon_90_weeks=("horizon_90_weeks", "median"),
-    coverage_low=("paid_within_horizon", "mean"),
-    coverage_high=("paid_within_horizon_or_unknown", "mean"),
-).round(2)
+coverage_by_horizon.to_csv(os.path.join(output_folder, "test_coverage_by_horizon.csv"), index=False)
 calibration_by_program.to_csv(os.path.join(output_folder, "test_calibration_by_program.csv"))
 
 # 4b) Refit the chosen covariate set on all years (FY2020-FY2026, censoring handled by the likelihood) for planning outputs
@@ -271,6 +205,10 @@ for example_index, example_name in enumerate(example_contracts["example_name"]):
 
 # 6) Charts (drawn by charts.py)
 
+training_label = f"FY{training_fiscal_years[0]}-FY{training_fiscal_years[-1]}"
+testing_label = f"FY{testing_fiscal_years[0]}-FY{testing_fiscal_years[-1]}" if len(testing_fiscal_years) > 1 else f"FY{testing_fiscal_years[0]}"
+final_label = f"FY{final_fiscal_years[0]}-FY{final_fiscal_years[-1]}"
+
 week_grid = np.arange(0, 157)
 curve_contracts = pd.DataFrame({
     "start_fiscal_year": [planning_fiscal_year] * 4,
@@ -301,32 +239,45 @@ report_lines.append(f"Model: {model_family}   Year split: {split_name}")
 report_lines.append(f"Training {training_label}: {len(training_rows)} contracts   Validation FY{validation_fiscal_year}: {len(validation_rows)}   Test {testing_label}: {len(testing_rows)} ({int((testing_rows['paid'] == 0).sum())} still unpaid)")
 report_lines.append(f"Final refit {final_label}: {len(final_rows)} contracts ({int((final_rows['paid'] == 0).sum())} right-censored), used for fitted parameters, curves and shortfall tables")
 report_lines.append("")
-report_lines.append("=== Validation: covariate selection (higher validation log-likelihood is better; lower AIC/BIC is better) ===")
-report_lines.append(validation_table.to_string(index=False))
+report_lines.append("========= Validation: covariate selection (higher validation log-likelihood is better; lower AIC/BIC is better) =========")
+report_lines.append("")
+candidate_columns = validation_table["covariate_set"].str.split(": ", n=1, expand=True)
+candidate_columns.columns = ["Candidate Model", "Covariates"]
+report_table = pd.concat([candidate_columns, validation_table.drop(columns="covariate_set")], axis=1)
+report_lines.append(report_table.to_string(index=False))
+report_lines.append("")
 report_lines.append(f"Best by training AIC: {best_by_aic}")
 report_lines.append(f"Best by training BIC: {best_by_bic}")
 report_lines.append(f"Best by validation log-likelihood: {chosen_set_name}")
 report_lines.append(f"Chosen covariate set (by validation log-likelihood): {chosen_set_name}")
 report_lines.append("")
-report_lines.append(f"=== Fitted parameters (chosen model, refit on {final_label}; converged: {final_fit.mle_retvals['converged']}) ===")
+report_lines.append("========= Fitted parameters =========")
+report_lines.append("")
+report_lines.append(f"(chosen model, refit on {final_label}; converged: {final_fit.mle_retvals['converged']})")
 report_lines.append(parameter_table.to_string(index=False))
 report_lines.append("Positive beta = paid sooner; negative beta = paid later.")
 report_lines.append("")
-report_lines.append(f"=== Test ({testing_label}, model trained on {training_label}) ===")
+report_lines.append(f"========= Test ({testing_label}, model trained on {training_label}) =========")
+report_lines.append("")
 report_lines.append(f"Test log-likelihood: {test_log_likelihood:.1f}")
 report_lines.append(f"Model 90% horizon coverage: {test_coverage_low:.1%} to {test_coverage_high:.1%}   (target 90%)   average horizon: {testing_rows['horizon_90_weeks'].mean():.1f} weeks")
 report_lines.append("Coverage is a range because some test contracts are still unpaid and have not yet reached their horizon.")
 report_lines.append("Actual mean weeks is a lower bound for programs with contracts still unpaid.")
+report_lines.append("")
 report_lines.append(calibration_by_program.to_string())
 report_lines.append("")
 report_lines.append("Coverage of the 50%, 75% and 90% horizons (share of test contracts paid within each; low counts unknowns as misses, high as hits):")
 report_lines.append(coverage_by_horizon.to_string(index=False))
 report_lines.append("")
+report_lines.append("========= Payroll reserve examples =========")
+report_lines.append("")
 for example_summary in example_summaries:
-    report_lines.append(f"=== {example_summary['example']}, ${weekly_payroll:,}/week payroll ===")
+    report_lines.append(f"{example_summary['example']}, ${weekly_payroll:,}/week payroll")
+    report_lines.append("")
     report_lines.append(f"Expected wait {example_summary['expected_wait_weeks']} weeks   median {example_summary['median_wait_weeks']} weeks   75% horizon {example_summary['horizon_75_weeks']} weeks   90% horizon {example_summary['horizon_90_weeks']} weeks")
     report_lines.append(example_summary["shortfall_table"].to_string(index=False))
     report_lines.append("")
+report_lines.append("To try your own contract, open planner.html in your browser.")
 report_text = "\n".join(report_lines)
 print(report_text)
 with open(os.path.join(output_folder, "results_report.txt"), "w") as report_file:
